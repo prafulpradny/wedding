@@ -130,6 +130,7 @@ background:radial-gradient(circle at 50% 50%,var(--kum2) 0 3px,var(--mari) 3.5px
 @keyframes hb{0%,100%{transform:scale(1)}20%{transform:scale(1.3)}40%{transform:scale(1)}60%{transform:scale(1.2)}}
 .frame::before,.frame::after{animation:spin 14s linear infinite}
 @media (prefers-reduced-motion:reduce){.tw,.fl2,.gl,.swirl path,.frame::before,.frame::after,.dd,.dd svg,.rings g,.hb{animation:none}.swirl path{stroke-dasharray:none}}
+
 </style>
 </head>
 <body class="lock">
@@ -298,7 +299,7 @@ function sched(){if(nt<AC.currentTime)nt=AC.currentTime;
   if(m)reed(nt,m[0],m[1]);
   if(B[i])drum(nt,160,50,.4,.9);if(TR[i])drum(nt,260,130,.18,.5);tasha(nt,i%2?.16:.3);
   st++;nt+=.11}}
-function startS(){try{
+function startSynth(){try{
  if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();
   mg=AC.createGain();mg.gain.value=.8;mg.connect(AC.destination);
   dm=AC.createGain();dm.gain.value=.55;dm.connect(mg);
@@ -311,7 +312,15 @@ function startS(){try{
  AC.resume();nt=AC.currentTime+.05;st=0;clearInterval(tm);tm=setInterval(sched,40);on=true;btn.textContent='🔊';
  dr=[SA/2,SA*.75].map(function(f){var o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(mg);o.start();return o})
 }catch(e){}}
-function stopS(){clearInterval(tm);dr.forEach(function(o){try{o.stop()}catch(e){}});dr=[];on=false;btn.textContent='🔇'}
+function stopSynth(){clearInterval(tm);dr.forEach(function(o){try{o.stop()}catch(e){}});dr=[];on=false;btn.textContent='🔇'}
+var song=null,songOK=null,fell=false;
+function fallback(){songOK=false;if(fell)return;fell=true;startSynth()}
+function startS(){
+ if(songOK===false){startSynth();return}
+ if(!song){song=new Audio('song.mp3');song.loop=true;song.addEventListener('error',fallback)}
+ var pr=song.play();
+ if(pr&&pr.then)pr.then(function(){songOK=true;on=true;btn.textContent='🔊'}).catch(function(){if(songOK!==true)fallback()})}
+function stopS(){if(songOK===true&&song){song.pause();on=false;btn.textContent='🔇'}else stopSynth()}
 btn.onclick=function(){on?stopS():startS()};
 
 /* always-running doodles */
